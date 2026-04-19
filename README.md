@@ -1,3 +1,6 @@
+> [!CAUTION]
+> 더 이상 백준에 API 통신이 되지 않습니다.
+
 # BOJ Tier SVG Generator
 
 solved.ac 사용자의 상위 100개 문제 티어를 아름다운 SVG로 시각화하는 FastAPI 기반 서비스입니다.
