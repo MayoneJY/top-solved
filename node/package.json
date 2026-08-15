@@ -1,0 +1,17 @@
+{
+  "name": "top-solved",
+  "version": "1.0.0",
+  "description": "solved.ac 상위 100문제 티어를 SVG로 반환하는 Node.js 서비스",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "got-scraping": "4.2.1"
+  }
+}
