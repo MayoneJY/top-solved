@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { fetchSolvedUser, readSolvedCredentials } from '../src/solvedApi.js';
 import { handleBojRequest, parseBojQuery } from '../src/server.js';
 import { buildSvgFromTiers, escapeXml, getTierName } from '../src/svgBuilder.js';
+import { generateTierSvg, generateTierSymbol, generateTierUse } from '../src/tierSvg.js';
 
 const TEST_CREDENTIALS = {
   clientId: 'test-client-id',
@@ -320,6 +321,101 @@ test('fetchSolvedUser는 외부 호출 실패와 응답 형식 오류를 ok:fals
       }, testCase.name);
     }
   });
+});
+
+test('100개 아이콘 SVG는 필터·애니메이션·중첩 svg·반복 style 없이 렌더링한다', () => {
+  const levels = Array.from({ length: 100 }, (_, idx) => ((idx * 7) % 30) + 1);
+  const svg = buildSvgFromTiers(levels, 'mayone6063', {
+    bojTier: 16,
+    cellSize: 20,
+    gap: 12,
+    rowCount: 25,
+    baseColor: 'default'
+  });
+
+  assert.doesNotMatch(svg, /<filter|feDropShadow|feGaussianBlur|@import|animation\s*:|@keyframes|:hover/);
+  assert.equal((svg.match(/<svg\b/g) || []).length, 1);
+  assert.equal((svg.match(/<style\b/g) || []).length, 1);
+  assert.equal((svg.match(/<use\b/g) || []).length, 100);
+  assert.equal((svg.match(/<symbol\b/g) || []).length, new Set(levels).size);
+  for (const tier of new Set(levels)) {
+    assert.match(svg, new RegExp(`<symbol id="t${tier}"`));
+  }
+  assert.doesNotMatch(svg, /<!--/);
+  assert.match(svg, /viewBox="0 0 848 170"/);
+  assert.match(svg, /mayone6063/);
+  assert.match(svg, /Platinum 5/);
+  assert.match(svg, /border-radius: 14px/);
+});
+
+test('공유 symbol은 실제로 등장한 티어만 정의하고 XML escape를 유지한다', () => {
+  const svg = buildSvgFromTiers([1, 1, 6, 11], 'a<&"\'>', {
+    bojTier: 11,
+    cellSize: 20,
+    gap: 12,
+    rowCount: 2,
+    baseColor: 'default'
+  });
+
+  assert.equal((svg.match(/<use\b/g) || []).length, 4);
+  assert.equal((svg.match(/<symbol\b/g) || []).length, 3);
+  assert.match(svg, /<symbol id="t1"/);
+  assert.match(svg, /<symbol id="t6"/);
+  assert.match(svg, /<symbol id="t11"/);
+  assert.doesNotMatch(svg, /<symbol id="t2"/);
+  assert.match(svg, /a&lt;&amp;&quot;&apos;&gt;/);
+  assert.doesNotMatch(svg, /a<&"'>/);
+});
+
+test('빈 결과 SVG는 아이콘 참조와 symbol 없이 빈 슬롯만 렌더링한다', () => {
+  const svg = buildSvgFromTiers([], 'Unknown', {
+    bojTier: 0,
+    cellSize: 20,
+    gap: 12,
+    rowCount: 25,
+    baseColor: null
+  });
+
+  assert.equal((svg.match(/<use\b/g) || []).length, 0);
+  assert.equal((svg.match(/<symbol\b/g) || []).length, 0);
+  assert.equal((svg.match(/<circle\b/g) || []).length, 102);
+});
+
+test('모든 base_color 테마는 필터 없이 배경 그라데이션을 생성한다', () => {
+  const themes = ['default', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'ruby', 'master'];
+
+  for (const theme of themes) {
+    const svg = buildSvgFromTiers([30], 'mayone6063', {
+      bojTier: 0,
+      cellSize: 20,
+      gap: 12,
+      rowCount: 1,
+      baseColor: theme
+    });
+
+    assert.match(svg, /id="bgGradient"/, theme);
+    assert.doesNotMatch(svg, /<filter|feDropShadow|feGaussianBlur/, theme);
+  }
+});
+
+test('generateTierSvg는 중첩 svg 없이 티어를 그리고 범위 밖 티어를 거부한다', () => {
+  const tier0 = generateTierSvg(0, { x: 10, y: 20, width: 20, height: 20 });
+  const tier30 = generateTierSvg(30, { x: 10, y: 20, width: 20, height: 20 });
+
+  assert.doesNotMatch(tier0, /<svg\b|<style\b/);
+  assert.match(tier0, /<polygon/);
+  assert.match(tier0, />\?<\/text>/);
+  assert.match(tier30, /#ff0062/);
+  assert.match(tier30, /transform="translate\(10 18\) scale\(0\.2\)"/);
+
+  assert.match(generateTierSymbol(11), /<symbol id="t11" viewBox="0 0 100 100">/);
+  assert.match(generateTierUse(11, { x: 30, y: 38, width: 20, height: 20 }), /<use href="#t11" x="30" y="38" width="20" height="20"\/>/);
+
+  for (const invalid of [-1, 31, 1.5, '5']) {
+    assert.throws(() => generateTierSvg(invalid), RangeError);
+    assert.throws(() => generateTierSymbol(invalid), RangeError);
+    assert.throws(() => generateTierUse(invalid), RangeError);
+  }
 });
 
 async function withSuppressedConsoleError(callback) {
