@@ -323,7 +323,7 @@ test('fetchSolvedUser는 외부 호출 실패와 응답 형식 오류를 ok:fals
   });
 });
 
-test('100개 아이콘 SVG는 필터·애니메이션·중첩 svg·반복 style 없이 렌더링한다', () => {
+test('100개 아이콘 SVG는 필터·중첩 svg 없이 가벼운 등장·반짝임 애니메이션만 사용한다', () => {
   const levels = Array.from({ length: 100 }, (_, idx) => ((idx * 7) % 30) + 1);
   const svg = buildSvgFromTiers(levels, 'mayone6063', {
     bojTier: 16,
@@ -333,7 +333,7 @@ test('100개 아이콘 SVG는 필터·애니메이션·중첩 svg·반복 style 
     baseColor: 'default'
   });
 
-  assert.doesNotMatch(svg, /<filter|feDropShadow|feGaussianBlur|@import|animation\s*:|@keyframes|:hover/);
+  assert.doesNotMatch(svg, /<filter|feDropShadow|feGaussianBlur|@import|:hover|filter\s*:/);
   assert.equal((svg.match(/<svg\b/g) || []).length, 1);
   assert.equal((svg.match(/<style\b/g) || []).length, 1);
   assert.equal((svg.match(/<use\b/g) || []).length, 100);
@@ -346,6 +346,22 @@ test('100개 아이콘 SVG는 필터·애니메이션·중첩 svg·반복 style 
   assert.match(svg, /mayone6063/);
   assert.match(svg, /Platinum 5/);
   assert.match(svg, /border-radius: 14px/);
+
+  assert.equal((svg.match(/<g class="i"/g) || []).length, 100);
+  assert.match(svg, /@keyframes magicalAppear/);
+  assert.match(svg, /@keyframes sparkleAnim/);
+  assert.match(svg, /transform-box:fill-box;transform-origin:center/);
+  assert.match(svg, /prefers-reduced-motion:\s*reduce/);
+  assert.match(svg, /@media \(prefers-reduced-motion:reduce\)\{\.i\{opacity:1;animation:none\}/);
+  assert.doesNotMatch(svg, /@keyframes bounce|@keyframes float/);
+  assert.doesNotMatch(svg, /animation:\s*float/);
+  assert.match(svg, /id="sparkle"/);
+
+  const sparkleCys = [...svg.matchAll(/<circle class="sp"[^>]*\bcy="([\d.]+)"/g)].map((match) => Number(match[1]));
+  assert.equal(sparkleCys.length, 5);
+  for (const cy of sparkleCys) {
+    assert.ok(cy >= 20 && cy <= 150, `sparkle cy ${cy}는 viewBox(0..170) 안쪽이어야 합니다`);
+  }
 });
 
 test('공유 symbol은 실제로 등장한 티어만 정의하고 XML escape를 유지한다', () => {
@@ -378,7 +394,8 @@ test('빈 결과 SVG는 아이콘 참조와 symbol 없이 빈 슬롯만 렌더�
 
   assert.equal((svg.match(/<use\b/g) || []).length, 0);
   assert.equal((svg.match(/<symbol\b/g) || []).length, 0);
-  assert.equal((svg.match(/<circle\b/g) || []).length, 102);
+  assert.equal((svg.match(/<g class="i"/g) || []).length, 100);
+  assert.equal((svg.match(/<circle\b/g) || []).length, 107);
 });
 
 test('모든 base_color 테마는 필터 없이 배경 그라데이션을 생성한다', () => {
