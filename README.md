@@ -60,7 +60,7 @@ npm --prefix node install
 ### 실행
 
 ```bash
-npm --prefix node run start
+SOLVEDAC_CLIENT_ID={client_id} SOLVEDAC_CLIENT_SECRET={client_secret} npm --prefix node run start
 ```
 
 서버는 기본적으로 `http://localhost:8000`에서 실행됩니다. 다른 포트가 필요하면 `PORT` 환경변수를 지정합니다.
@@ -68,6 +68,17 @@ npm --prefix node run start
 ```bash
 PORT=3000 npm --prefix node run start
 ```
+
+### 환경변수
+
+solved.ac API v4는 모든 요청에 앱 자격 증명이 필요합니다. [solved.ac Backstage](https://backstage.solved.ac/developer/apps)에 등록한 앱의 값을 서버 환경변수로 설정합니다.
+
+| 환경변수 | 필수 | 설명 |
+|---------|------|------|
+| `SOLVEDAC_CLIENT_ID` | 예 | 앱의 Client ID, 모든 solved.ac 요청에 `x-client-id` 헤더로 전송 |
+| `SOLVEDAC_CLIENT_SECRET` | 예 | 앱의 Client Secret, 모든 solved.ac 요청에 `x-client-secret` 헤더로 전송 (외부에 노출하지 말 것) |
+
+두 값 중 하나라도 없거나 공백이면 solved.ac를 호출하지 않고 `Unknown` SVG를 반환합니다.
 
 ### 테스트
 
@@ -123,7 +134,9 @@ curl -i 'http://localhost:8000/api/boj?handle=mayone6063&row=25&base_color=defau
 
 - 런타임은 Node.js 20 이상입니다.
 - HTTP 서버는 Node 표준 `node:http`를 사용합니다.
-- solved.ac의 `top_100` 및 `show` API는 `got-scraping`으로 병렬 호출합니다.
+- solved.ac API v4의 `GET /api/v4/users/{handle}/top-problems`(상위 100문제)와 `GET /api/v4/users/{handle}`(사용자 프로필)을 `got-scraping`으로 병렬 호출합니다. `handle`은 경로 세그먼트에 맞게 URL 인코딩합니다.
+- 모든 solved.ac 요청에 `SOLVEDAC_CLIENT_ID`/`SOLVEDAC_CLIENT_SECRET` 환경변수 값을 `x-client-id`, `x-client-secret` 헤더로 보냅니다.
+- 사용자 `tier`가 `null`이면 0으로 처리하고, v4 티어 31(Master)은 `Master`로 표시합니다.
 - solved.ac non-200 응답, 네트워크 오류, JSON 형식 오류는 사용자 요청을 500으로 종료하지 않고 `Unknown` SVG로 반환합니다.
 - `got-scraping`은 EOL 상태인 패키지입니다. 현재 구현은 요청 기준에 맞춰 `4.2.1`을 사용합니다.
 

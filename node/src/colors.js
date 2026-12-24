@@ -28,6 +28,11 @@ const TIERS = {
     range: [26, 30],
     color: '#ff0062',
     name: 'Ruby'
+  },
+  master: {
+    range: [31, 31],
+    color: '#B491FF',
+    name: 'Master'
   }
 };
 
@@ -50,7 +55,7 @@ export function getTierByName(tierName) {
 }
 
 export function getTierByLevel(level) {
-  if (!Number.isInteger(level) || level < 0 || level > 30) {
+  if (!Number.isInteger(level) || level < 0 || level > 31) {
     return null;
   }
 
@@ -137,6 +142,13 @@ export function generateSvgGradient(tierName) {
                 <stop offset="50%" style="stop-color:#ff0040;stop-opacity:1" />
                 <stop offset="75%" style="stop-color:#cc0050;stop-opacity:1" />
                 <stop offset="100%" style="stop-color:#990040;stop-opacity:1" />
+            </radialGradient>`;
+  } else if (tier === 'master') {
+    result += `
+            <radialGradient id="bgGradient" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" style="stop-color:#e4d7ff;stop-opacity:1" />
+                <stop offset="50%" style="stop-color:${color};stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#7a5ad6;stop-opacity:1" />
             </radialGradient>`;
   } else {
     result += `
