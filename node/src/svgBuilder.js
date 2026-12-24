@@ -10,7 +10,7 @@ export function buildSvgFromTiers(levels, bojId, {
   rowCount = 25,
   baseColor = 'default'
 } = {}) {
-  const safeLevels = Array.isArray(levels) ? levels.filter(isValidTierLevel) : [];
+  const safeLevels = Array.isArray(levels) ? levels.filter(isValidProblemLevel) : [];
   const safeTier = isValidTierLevel(bojTier) ? bojTier : 0;
   const escapedBojId = escapeXml(bojId);
   const totalIcons = safeLevels.length;
@@ -176,6 +176,10 @@ export function getTierName(level) {
     return 'unrank';
   }
 
+  if (level === 31) {
+    return 'Master';
+  }
+
   const groupIndex = Math.floor((level - 1) / 5);
   const rankInGroup = 6 - (((level - 1) % 5) + 1);
 
@@ -218,5 +222,9 @@ function buildIconSlot(index, iconsPerRow, padding, cellSize, gap) {
 }
 
 function isValidTierLevel(level) {
+  return Number.isInteger(level) && level >= 0 && level <= 31;
+}
+
+function isValidProblemLevel(level) {
   return Number.isInteger(level) && level >= 0 && level <= 30;
 }
