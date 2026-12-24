@@ -1,3 +1,4 @@
+import dotenv from 'dotenv';
 import http from 'node:http';
 import { buildSvgFromTiers } from './svgBuilder.js';
 import { fetchSolvedUser } from './solvedApi.js';
@@ -122,6 +123,7 @@ function writeResponse(res, response) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  dotenv.config({ path: new URL("../.env", import.meta.url) });
   const port = Number.parseInt(process.env.PORT || `${DEFAULT_PORT}`, 10);
   const server = createServer();
 
