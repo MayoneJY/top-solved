@@ -2,7 +2,15 @@ import { generateSvgGradient, getTierByLevel } from './colors.js';
 import { generateTierSymbol, generateTierUse } from './tierSvg.js';
 
 const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ruby'];
-const CARD_STYLE = "text{font-family:Inter,'Noto Sans KR',Arial,sans-serif;font-size:24px;font-weight:600;fill:#fff;text-rendering:geometricPrecision}.l{font-size:14px}.t{font-family:NotoSansKR-Black,'Noto Sans KR',Arial,sans-serif;font-size:60px;font-weight:800}";
+const CARD_STYLE = "text{font-family:Inter,'Noto Sans KR',Arial,sans-serif;font-size:24px;font-weight:600;fill:#fff;text-rendering:geometricPrecision}.l{font-size:14px}.t{font-family:NotoSansKR-Black,'Noto Sans KR',Arial,sans-serif;font-size:60px;font-weight:800}.i{transform-box:fill-box;transform-origin:center;animation:magicalAppear .55s ease-out both}.sp{opacity:0;transform-box:fill-box;transform-origin:center;animation:sparkleAnim 2.5s ease-in-out infinite}@keyframes magicalAppear{0%{opacity:0;transform:scale(.55) translateY(8px)}65%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}@keyframes sparkleAnim{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.8;transform:scale(1.2)}}@media (prefers-reduced-motion:reduce){.i{opacity:1;animation:none}.sp{animation:none}}";
+const SPARKLE_DEF = '<radialGradient id="sparkle"><stop offset="0%" stop-color="#fff" stop-opacity=".9"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+const SPARKLES = [
+  { xRatio: 0.08, cy: 120, r: 3, delay: 0 },
+  { xRatio: 0.29, cy: 44, r: 2.5, delay: 0.5 },
+  { xRatio: 0.5, cy: 136, r: 3.5, delay: 1 },
+  { xRatio: 0.71, cy: 58, r: 2.5, delay: 1.5 },
+  { xRatio: 0.92, cy: 112, r: 3, delay: 2 }
+];
 const SLOT_COLORS = ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.15)', 'rgba(255,255,255,0.08)'];
 
 export function buildSvgFromTiers(levels, bojId, {
@@ -35,7 +43,7 @@ export function buildSvgFromTiers(levels, bojId, {
 
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewboxWidth} 170" width="${viewboxWidth}px" height="170px" preserveAspectRatio="xMidYTop meet" style="border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">`;
   svg += `<style>${CARD_STYLE}</style>`;
-  svg += generateSvgGradient(gradientTier, tierDefs);
+  svg += generateSvgGradient(gradientTier, `${SPARKLE_DEF}${tierDefs}`);
   svg += '<rect width="100%" height="100%" fill="url(#bgGradient)"/>';
   svg += '<circle cx="50" cy="50" r="80" fill="rgba(255,255,255,0.05)" opacity="0.6"/>';
   svg += `<circle cx="${viewboxWidth - 50}" cy="${viewboxHeight - 50}" r="60" fill="rgba(255,255,255,0.05)" opacity="0.4"/>`;
@@ -48,8 +56,7 @@ export function buildSvgFromTiers(levels, bojId, {
     const x = padding + col * (cellSize + gap) + 20;
     const y = padding + row * (cellSize + gap) + 30;
 
-    svg += buildIconSlot(x, y, cellSize, idx);
-    svg += generateTierUse(safeLevels[idx], { x, y: y - 2, width: cellSize, height: cellSize });
+    svg += `<g class="i" style="animation-delay:${appearDelay(idx)}s">${buildIconSlot(x, y, cellSize, idx)}${generateTierUse(safeLevels[idx], { x, y: y - 2, width: cellSize, height: cellSize })}</g>`;
   }
 
   for (let idx = totalIcons; idx < maxIcons; idx += 1) {
@@ -58,8 +65,10 @@ export function buildSvgFromTiers(levels, bojId, {
     const x = padding + col * (cellSize + gap) + 20;
     const y = padding + row * (cellSize + gap) + 30;
 
-    svg += buildIconSlot(x, y, cellSize, idx);
+    svg += `<g class="i" style="animation-delay:${appearDelay(idx)}s">${buildIconSlot(x, y, cellSize, idx)}</g>`;
   }
+
+  svg += buildSparkles(viewboxWidth);
 
   return `${svg}</svg>`;
 }
@@ -100,6 +109,17 @@ export function escapeXml(value) {
         return char;
     }
   });
+}
+
+function appearDelay(index) {
+  return Number((0.02 + index * 0.025).toFixed(3));
+}
+
+function buildSparkles(viewboxWidth) {
+  return SPARKLES.map(({ xRatio, cy, r, delay }) => {
+    const cx = Number((viewboxWidth * xRatio).toFixed(1));
+    return `<circle class="sp" cx="${cx}" cy="${cy}" r="${r}" fill="url(#sparkle)" style="animation-delay:${delay}s"/>`;
+  }).join('');
 }
 
 function buildIconSlot(x, y, cellSize, index) {
